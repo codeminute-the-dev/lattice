@@ -23,8 +23,11 @@ const (
 	// its genesis, and its consensus parameters are not, so carrying
 	// Pearl's version forward would imply a compatibility that does
 	// not exist.
+	//
+	// 0.2.0 is the mainnet relaunch (docs/relaunch.md). Releases up to
+	// 0.1.x belong to the abandoned first mainnet.
 	Major uint = 0
-	Minor uint = 1
+	Minor uint = 2
 	Patch uint = 0
 
 	// PreRelease MUST only contain characters from semanticAlphabet

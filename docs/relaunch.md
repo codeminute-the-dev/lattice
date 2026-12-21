@@ -75,7 +75,18 @@ compare its time with the launch announcement.
 
    Publish the draft release once the workflow is green, and post the genesis
    hash and Bitcoin anchor that `prepare.sh` printed.
-3. **Switch the project's own services over.** Stop the node, peer, wallet,
+
+   Timing: the push starts `Blockchain / Build` (about 20 minutes), the
+   release workflow needs it, and publishing the release starts the miner
+   image build (about 20 minutes more) that gives `lattice-miner:latest`.
+   Start this step at least two hours before launch. The release is
+   `v0.2.0-alpha` (`version/version.go`); `v0.1.0-alpha` is the first
+   mainnet's, so mark that one as superseded in its notes.
+3. **Switch the project's own services over.** `task build:blockchain
+   build:latstatus` (install `task` first if needed:
+   `go install github.com/go-task/task/v3/cmd/task@v3.46.4`), then
+   `deploy/relaunch/switch-services.sh` does the rest of this step except the
+   wallet. By hand: stop the node, peer, wallet,
    status page, gateway and miner. Move the old data aside rather than deleting
    it (`~/.latticed/data`, `~/.latticed-peer/data`, `~/.latwallet/mainnet`),
    install the new binaries, create a new wallet and write down its seed, and
