@@ -208,6 +208,14 @@ out:
 			errStr := fmt.Sprintf("Failed to create new block "+
 				"template: %v", err)
 			log.Errorf(errStr)
+			// Template errors persist (a genesis dated in the future
+			// fails until launch time), so back off instead of
+			// retrying, and logging, in a tight loop.
+			select {
+			case <-quit:
+				break out
+			case <-time.After(10 * time.Second):
+			}
 			continue
 		}
 
@@ -431,6 +439,7 @@ func (m *CPUMiner) GenerateNBlocks(n uint32) ([]*chainhash.Hash, error) {
 			errStr := fmt.Sprintf("Failed to create new block "+
 				"template: %v", err)
 			log.Errorf(errStr)
+			time.Sleep(10 * time.Second) // see generateBlocks
 			continue
 		}
 
