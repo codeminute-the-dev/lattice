@@ -37,29 +37,32 @@ import (
 )
 
 const (
-	defaultConfigFilename           = "latticed.conf"
-	defaultDataDirname              = "data"
-	defaultLogLevel                 = "info"
-	defaultLogDirname               = "logs"
-	defaultLogFilename              = "latticed.log"
-	defaultLogSizeKB                = 10 * 1024
-	defaultMaxPeers                 = 125
-	defaultBanDuration              = time.Hour * 24
-	defaultBanThreshold             = 100
-	defaultConnectTimeout           = time.Second * 30
-	defaultMaxRPCClients            = 10
-	defaultMaxRPCWebsockets         = 25
-	defaultMaxRPCConcurrentReqs     = 20
-	defaultDbType                   = "ffldb"
-	defaultFreeTxRelayLimit         = 15.0
-	defaultTrickleInterval          = peer.DefaultTrickleInterval
-	defaultBlockMinVsize            = 0
-	defaultBlockMaxVsize            = 999000
-	blockMaxVsizeMin                = 1000
-	blockMaxVsizeMax                = blockchain.MaxBlockVsize - 1000
-	defaultGenerate                 = false
-	defaultMaxOrphanTransactions    = 100
-	defaultMaxReorgDepth            = 100 // about 67 minutes of 40-second blocks
+	defaultConfigFilename        = "latticed.conf"
+	defaultDataDirname           = "data"
+	defaultLogLevel              = "info"
+	defaultLogDirname            = "logs"
+	defaultLogFilename           = "latticed.log"
+	defaultLogSizeKB             = 10 * 1024
+	defaultMaxPeers              = 125
+	defaultBanDuration           = time.Hour * 24
+	defaultBanThreshold          = 100
+	defaultConnectTimeout        = time.Second * 30
+	defaultMaxRPCClients         = 10
+	defaultMaxRPCWebsockets      = 25
+	defaultMaxRPCConcurrentReqs  = 20
+	defaultDbType                = "ffldb"
+	defaultFreeTxRelayLimit      = 15.0
+	defaultTrickleInterval       = peer.DefaultTrickleInterval
+	defaultBlockMinVsize         = 0
+	defaultBlockMaxVsize         = 999000
+	blockMaxVsizeMin             = 1000
+	blockMaxVsizeMax             = blockchain.MaxBlockVsize - 1000
+	defaultGenerate              = false
+	defaultMaxOrphanTransactions = 100
+	// defaultMaxReorgDepth means "pick by network": mainnetMaxReorgDepth on
+	// mainnet, no limit on test networks, whose tests reorganize freely.
+	defaultMaxReorgDepth            = -1
+	mainnetMaxReorgDepth            = 100 // about 67 minutes of 40-second blocks
 	defaultMaxOrphanTxSize          = 100000
 	defaultSigCacheMaxSize          = 100000
 	defaultUtxoCacheMaxSizeMiB      = 250
@@ -107,7 +110,7 @@ type config struct {
 	BlockMaxVsize            uint32        `long:"blockmaxvsize" description:"Maximum block vsize to be used when creating a block"`
 	BlockMinVsize            uint32        `long:"blockminvsize" description:"Minimum block vsize to be used when creating a block"`
 	BlocksOnly               bool          `long:"blocksonly" description:"Do not accept transactions from remote peers."`
-	MaxReorgDepth            int32         `long:"maxreorgdepth" description:"Never reorganize away more than this many blocks automatically (0 = no limit)"`
+	MaxReorgDepth            int32         `long:"maxreorgdepth" description:"Never reorganize away more than this many blocks automatically (0 = no limit; default 100 on mainnet, no limit on test networks)"`
 	AllowStaleTemplates      bool          `long:"allowstaletemplates" description:"Serve getblocktemplate even when the best block is more than 24 hours old. Local RPC behavior only, not consensus: lets a stalled chain be restarted by a miner."`
 	ConfigFile               string        `short:"C" long:"configfile" description:"Path to configuration file"`
 	ConnectPeers             []string      `long:"connect" description:"Connect only to the specified peers at startup"`
@@ -611,6 +614,12 @@ func loadConfig() (*config, []string, error) {
 		fmt.Fprintln(os.Stderr, err)
 		fmt.Fprintln(os.Stderr, usageMessage)
 		return nil, nil, err
+	}
+	if cfg.MaxReorgDepth < 0 {
+		cfg.MaxReorgDepth = 0
+		if numNets == 0 {
+			cfg.MaxReorgDepth = mainnetMaxReorgDepth
+		}
 	}
 
 	// If mainnet is active, then we won't allow the stall handler to be
