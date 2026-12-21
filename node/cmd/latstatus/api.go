@@ -331,11 +331,13 @@ func recentBlocks(client *http.Client, n int) ([]map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
+		// latticed, like btcd, returns verbosity-2 transactions under
+		// "rawtx"; "tx" then holds bare txids.
 		var b struct {
 			Hash string      `json:"hash"`
 			Time int64       `json:"time"`
 			Size int64       `json:"size"`
-			Tx   []verboseTx `json:"tx"`
+			Tx   []verboseTx `json:"rawtx"`
 		}
 		if err := json.Unmarshal(res, &b); err != nil {
 			return nil, err
