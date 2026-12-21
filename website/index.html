@@ -154,6 +154,7 @@ header.top {
   padding: 0.28rem 0.75rem; margin-bottom: 1.6rem; background: var(--surface);
 }
 .tick b { color: var(--accent); font-weight: 500; }
+.launch { margin-top: 1.25rem; padding: 0.85rem 1rem; border-left: 3px solid var(--accent); background: var(--accent-dim); }
 
 /* Live reward card in the hero — the number, big. */
 .livecard {
@@ -351,13 +352,19 @@ footer a:hover { color: var(--accent); }
   <div class="wide hero">
     <div class="hero-grid">
       <div>
-        <p class="tick mono"><span class="dot" id="hero-dot"></span> <span id="hero-tick">mainnet node live &middot; height 0</span> &middot; <b>v0.1.0</b></p>
+        <p class="tick mono"><span class="dot" id="hero-dot"></span> <span id="hero-tick">mainnet relaunch &middot; 2 Jan 2027, 18:00 UTC</span> &middot; <b>alpha</b></p>
         <h1>A coin you earn by doing real math.</h1>
         <p class="lede">
           Most mining burns electricity on guesswork &mdash; hashing random numbers until one
           happens to fit. Lattice pays for <em>matrix multiplication</em>: the same arithmetic
           that runs machine learning. The work still secures the chain, but it isn't invented
           busywork.
+        </p>
+        <p class="launch">
+          <strong>Mainnet relaunches Saturday 2 January 2027 at 18:00 UTC</strong>
+          <span class="mono" id="launch-cd"></span>,
+          from a new genesis block with everyone at zero.
+          <a href="#relaunch">Why, and what it means for Pearl miners</a>.
         </p>
       </div>
 
@@ -623,6 +630,47 @@ footer a:hover { color: var(--accent); }
 
   <div class="rule"></div>
 
+  <section id="relaunch" class="spine prose">
+    <p class="eyebrow">Relaunch</p>
+    <h2>Starting over, with everyone at zero</h2>
+    <p>
+      The first Lattice mainnet ran from August to December 2026 with one operator: the
+      project. It started at the lowest difficulty, so its only miner collected tens of
+      thousands of nearly free blocks before anyone else could have joined. Whatever the
+      genesis block said, that is not a fair launch, so that chain is abandoned. Its coins
+      do not carry over and its nodes cannot talk to the new one.
+    </p>
+    <p>
+      The new genesis is dated at the launch time, and nodes reject any block dated before
+      it, so nobody can mine early, the project included. It names a Bitcoin block mined a
+      few hours before launch, so it cannot have been prepared in private. Mining starts at
+      about one mid-range GPU's worth of difficulty instead of the floor. The genesis hash
+      and its Bitcoin anchor are published with the release. Details:
+      <a href="https://github.com/codeminute-the-dev/lattice/blob/relaunch/docs/relaunch.md">docs/relaunch.md</a>.
+    </p>
+    <h3>Pearl's FP8 fork</h3>
+    <p>
+      Pearl's proposed FP8 fork (PIP-3) limits Pearl mining to NVIDIA Hopper and Blackwell.
+      RTX 20, 30 and 40 cards, AMD and Intel would have nothing to mine there. Lattice keeps
+      the int8 NoisyGEMM work those cards do on Pearl today, with two salt constants
+      changed so the chains cannot share work. Lattice's own open-source miner runs on
+      NVIDIA cards from Pascal up (<a href="https://github.com/codeminute-the-dev/lattice/blob/main/docs/gpu-mining.md">GPU mining</a>).
+      If you write a Pearl miner or run a Pearl pool, porting is small:
+      <a href="https://github.com/codeminute-the-dev/lattice/blob/relaunch/docs/porting-a-pearl-miner.md">docs/porting-a-pearl-miner.md</a>.
+    </p>
+    <p>
+      Questions, criticism and launch-day updates:
+      <a href="https://bitcointalk.org/index.php?topic=5603629.0">the announcement thread on Bitcointalk</a>.
+    </p>
+    <p class="small">
+      Lattice is a fork of Pearl and is not affiliated with Pearl Research Labs. LATT has no
+      exchange listing and no price. The project mines from launch on its own hardware,
+      the same way anyone can.
+    </p>
+  </section>
+
+  <div class="rule"></div>
+
   <section id="mine" class="spine prose">
     <p class="eyebrow">Mining</p>
     <h2>Solo mining, without a pool</h2>
@@ -672,7 +720,18 @@ addpeer=ghfd3ft7holjedao4w76dvvtdp2v3klm3wso7djcctt2cyz2sdes6zqd.onion:44108</pr
     </p>
 
     <h3>Get started</h3>
-    <p>Build the node and tools:</p>
+    <p>
+      The quickest way is one container with the node, Tor, the miner and a wallet, for any
+      NVIDIA card from Pascal (GTX 10) up. Nothing to compile
+      (<a href="https://github.com/codeminute-the-dev/lattice/blob/relaunch/docs/docker-mining.md">Docker mining</a>):
+    </p>
+<pre>docker run -d --name lattice --gpus all --restart unless-stopped \
+  -v lattice:/data ghcr.io/codeminute-the-dev/lattice/lattice-miner:latest
+docker exec -it lattice lattice wallet                <span class="cmt"># create a wallet, copy an address</span>
+docker exec lattice lattice set-address lat1...       <span class="cmt"># mining starts</span></pre>
+    <p class="small">The image is published with the launch release on 2 January.</p>
+
+    <p>Or build the node and tools yourself:</p>
 <pre><span class="cmt"># needs Go 1.26+, Rust, a C compiler</span>
 git clone https://github.com/codeminute-the-dev/lattice
 cd lattice &amp;&amp; task build:blockchain</pre>
@@ -753,19 +812,17 @@ diff /tmp/genesis.go node/chaincfg/genesis.go
 go test ./node/chaincfg/  -run TestGenesisHasNoPremine -v
 go test ./node/blockchain/ -run TestGenesisMintsNothing -v</pre>
     <p>
-      The genesis coinbase also embeds the hash of Bitcoin block #963094. That hash could
-      not have been known before that block was mined, which is evidence the chain wasn't
-      quietly started early and mined in private.
+      The genesis coinbase also embeds the hash of a Bitcoin block mined a few hours before
+      launch. That hash could not have been known before that block was mined, which is
+      evidence the chain wasn't quietly started early and mined in private.
     </p>
     <blockquote>
       <p>
-        <strong>Where the project actually stands.</strong> Lattice is alpha software at
-        version 0.1.0. A single mainnet node is running, the one feeding the panel
-        above, and the project's own GPU miner (on a gaming card) is the one producing its
-        blocks. There are no other peers, the DNS seeds
-        don't resolve yet, and LATT has no price because there is nowhere to trade it and
-        nothing to trade. Run it on simnet, read the code, tell us what's wrong with it.
-        Please don't treat it as an investment &mdash; there is nothing to invest in yet.
+        <strong>Where the project actually stands.</strong> Lattice is alpha software
+        built by one developer. The first mainnet is retired and the new one starts on
+        2 January 2027 at 18:00 UTC. LATT has no exchange listing and no price. Read the
+        code, mine it if you like, and tell us what's wrong with it. Please don't treat it
+        as an investment.
       </p>
     </blockquote>
   </section>
@@ -982,6 +1039,7 @@ addEventListener("scroll", () => {
    served same-origin by latstatus. If it is unreachable the page falls back to
    the schedule facts that hold regardless of chain state, and says so. */
 const STATUS_URL = "/status";
+const LAUNCH_MS = Date.UTC(2027, 0, 2, 18, 0, 0);
 
 function humanDuration(secs) {
   if (secs < 0) secs = 0;
@@ -1000,6 +1058,9 @@ function applyStatus(d) {
   el("conn-note").textContent = "updated " + new Date().toLocaleTimeString();
 
   el("hero-tick").textContent = "mainnet node live · height " + fmt.format(d.height);
+  /* The panel reads the chain the node is on. Before the relaunch that is the
+     retired first chain, so say so rather than show its numbers as current. */
+  if (Date.now() < LAUNCH_MS) el("hero-tick").textContent = "mainnet relaunch · 2 Jan 2027, 18:00 UTC";
   /* At height 0 nothing has been mined yet, so the reward that matters to a
      reader is the one the next block will pay. */
   const shown = d.height > 0 ? d.currentreward : d.nextreward;
@@ -1023,6 +1084,14 @@ function applyStatus(d) {
 }
 
 async function poll() {
+  /* Until launch the only node is on the retired first chain; its height and
+     supply are not the new chain's, so show the fixed schedule instead. */
+  if (Date.now() < LAUNCH_MS) {
+    el("conn-status").textContent = "Reading from consensus constants";
+    el("conn-note").textContent = "new chain starts 2 Jan 2027, 18:00 UTC";
+    el("cd-text").textContent = "waiting for launch";
+    return;
+  }
   try {
     const r = await fetch(STATUS_URL, { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
@@ -1033,6 +1102,13 @@ async function poll() {
     el("cd-text").textContent = "no node connected";
   }
 }
+/* Launch countdown. LAUNCH_MS is 2027-01-02 18:00:00 UTC. */
+function tickLaunch() {
+  const left = (LAUNCH_MS - Date.now()) / 1000;
+  el("launch-cd").textContent = left > 0 ? "(in " + humanDuration(left) + ")" : "(live now)";
+}
+tickLaunch();
+setInterval(tickLaunch, 1000);
 poll();
 setInterval(poll, 20000);
 </script>

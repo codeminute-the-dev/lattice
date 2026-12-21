@@ -243,9 +243,14 @@ func TestShippedNetworksForkHeights(t *testing.T) {
 		require.Equalf(t, int32(1), p.RankPenaltyForkHeight,
 			"%s must activate the rank-penalty fork at height 1", name)
 
-		// And the consequence those heights are there to produce.
-		require.Equalf(t, wire.CertificateVersionV3, p.RequiredCertVersion(1),
-			"%s must require V3 certificates from the first block", name)
+		// And the consequence those heights are there to produce. Mainnet
+		// goes straight to V4, which supersedes V3.
+		want := wire.CertificateVersionV3
+		if p == &MainNetParams {
+			want = wire.CertificateVersionV4
+		}
+		require.Equalf(t, want, p.RequiredCertVersion(1),
+			"%s certificate version at the first block", name)
 	}
 }
 
@@ -261,8 +266,9 @@ func TestShippedNetworksLatticeSeedForkHeights(t *testing.T) {
 		params *Params
 		height int32
 	}{
-		// Six months of 40-second blocks.
-		"mainnet": {&MainNetParams, 394200},
+		// From the first block: the relaunch ships with a native miner, so
+		// mainnet never shares a proof-of-work domain with Pearl.
+		"mainnet": {&MainNetParams, 1},
 		// Twenty days, so the testnets rehearse the cutover first.
 		"testnet":  {&TestNetParams, 43200},
 		"testnet2": {&TestNet2Params, 43200},
@@ -286,8 +292,10 @@ func TestShippedNetworksLatticeSeedForkHeights(t *testing.T) {
 			"%s must not activate the Lattice-domain fork before the salted-seed fork", name)
 
 		// The cutover itself: V3 up to the height, V4 from it on.
-		require.Equalf(t, wire.CertificateVersionV3, p.RequiredCertVersion(tc.height-1),
-			"%s must still require V3 the block before the fork", name)
+		if tc.height > 1 {
+			require.Equalf(t, wire.CertificateVersionV3, p.RequiredCertVersion(tc.height-1),
+				"%s must still require V3 the block before the fork", name)
+		}
 		require.Equalf(t, wire.CertificateVersionV4, p.RequiredCertVersion(tc.height),
 			"%s must require V4 from the fork height on", name)
 	}

@@ -114,6 +114,10 @@ type BlockChain struct {
 	// is pruned.
 	pruneTarget uint64
 
+	// maxReorgDepth is the deepest reorganization connectBestChain performs
+	// on its own. 0 means unlimited. See Config.MaxReorgDepth.
+	maxReorgDepth int32
+
 	// These fields are related to the memory block index.  They both have
 	// their own locks, however they are often also protected by the chain
 	// lock to help prevent logic races when blocks are being processed.
@@ -1293,6 +1297,18 @@ func (b *BlockChain) connectBestChain(node *blockNode, block *btcutil.Block, fla
 	// blocks that form the (now) old fork from the main chain, and attach
 	// the blocks that form the new chain to the main chain starting at the
 	// common ancenstor (the point where the chain forked).
+	if b.maxReorgDepth > 0 {
+		fork := b.bestChain.FindFork(node)
+		if fork != nil && tip.height-fork.height > b.maxReorgDepth {
+			log.Warnf("REJECTED REORGANIZE: Block %v heads a heavier chain "+
+				"that forks %d blocks below the tip (height %d), deeper "+
+				"than maxreorgdepth=%d. Staying on the current chain; use "+
+				"invalidateblock to switch deliberately.", node.hash,
+				tip.height-fork.height, fork.height, b.maxReorgDepth)
+			return false, nil
+		}
+	}
+
 	detachNodes, attachNodes := b.getReorganizeNodes(node)
 
 	// Reorganize the chain.
@@ -2197,6 +2213,17 @@ type Config struct {
 	// will target for with block files.  Prune at 0 specifies that no
 	// blocks will be deleted.
 	Prune uint64
+
+	// MaxReorgDepth, when positive, stops the chain from automatically
+	// switching to a heavier branch that would disconnect more than this
+	// many blocks. Such a branch is kept as a side chain, not marked
+	// invalid, and an operator can still switch to it with invalidateblock.
+	//
+	// This is node policy, not consensus: two nodes can disagree about it.
+	// It exists because on a young chain renting enough hashrate to rewrite
+	// hours of history is cheap, and finality by depth makes that attack
+	// stop paying once honest nodes have seen the original blocks.
+	MaxReorgDepth int32
 }
 
 // New returns a BlockChain instance using the provided configuration details.
@@ -2283,6 +2310,7 @@ func New(config *Config) (*BlockChain, error) {
 		warningCaches:       newThresholdCaches(vbNumBits),
 		deploymentCaches:    newThresholdCaches(chaincfg.DefinedDeployments),
 		pruneTarget:         config.Prune,
+		maxReorgDepth:       config.MaxReorgDepth,
 	}
 
 	// Ensure all the deployments are synchronized with our clock if

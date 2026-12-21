@@ -306,6 +306,63 @@ func addressSummary(client *http.Client, addr string, limit int) (map[string]any
 	}, nil
 }
 
+// recentBlocks summarises the newest n blocks for the explorer's block list:
+// who was paid, when, and how full each block was.
+func recentBlocks(client *http.Client, n int) ([]map[string]any, error) {
+	raw, err := rpc(client, "getblockcount")
+	if err != nil {
+		return nil, err
+	}
+	var tip int64
+	if err := json.Unmarshal(raw, &tip); err != nil {
+		return nil, err
+	}
+	out := make([]map[string]any, 0, n)
+	for h := tip; h >= 0 && h > tip-int64(n); h-- {
+		res, err := rpc(client, "getblockhash", h)
+		if err != nil {
+			return nil, err
+		}
+		var hash string
+		if err := json.Unmarshal(res, &hash); err != nil {
+			return nil, err
+		}
+		res, err = rpc(client, "getblock", hash, 2)
+		if err != nil {
+			return nil, err
+		}
+		// latticed, like btcd, returns verbosity-2 transactions under
+		// "rawtx"; "tx" then holds bare txids.
+		var b struct {
+			Hash string      `json:"hash"`
+			Time int64       `json:"time"`
+			Size int64       `json:"size"`
+			Tx   []verboseTx `json:"rawtx"`
+		}
+		if err := json.Unmarshal(res, &b); err != nil {
+			return nil, err
+		}
+		var miner string
+		var reward float64
+		if len(b.Tx) > 0 {
+			for _, o := range b.Tx[0].Vout {
+				reward += o.Value
+				if miner == "" {
+					miner = o.ScriptPubKey.Address
+					if miner == "" && len(o.ScriptPubKey.Addresses) > 0 {
+						miner = o.ScriptPubKey.Addresses[0]
+					}
+				}
+			}
+		}
+		out = append(out, map[string]any{
+			"height": h, "hash": b.Hash, "time": b.Time, "size": b.Size,
+			"txcount": len(b.Tx), "miner": miner, "reward": reward,
+		})
+	}
+	return out, nil
+}
+
 // coinbaseMaturity mirrors chaincfg's mainnet value. Duplicated rather than
 // imported so this shim stays a small standalone binary.
 const coinbaseMaturity = 100
@@ -402,6 +459,24 @@ func registerAPI(mux *http.ServeMux, client *http.Client) {
 		})
 		if err != nil {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "transaction not found"})
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(body)
+	}))
+
+	mux.HandleFunc("/api/blocks", guard(func(w http.ResponseWriter, r *http.Request) {
+		// One fixed page size, so the cache has one key and a caller cannot
+		// make each request cost more node calls than the last.
+		body, err := cacheFor("blocks").get(func() ([]byte, error) {
+			s, err := recentBlocks(client, 15)
+			if err != nil {
+				return nil, err
+			}
+			return json.Marshal(s)
+		})
+		if err != nil {
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "node unavailable"})
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

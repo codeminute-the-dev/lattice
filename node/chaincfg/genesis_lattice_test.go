@@ -5,7 +5,11 @@
 package chaincfg
 
 import (
+	"math/big"
 	"testing"
+	"time"
+
+	"github.com/codeminute-the-dev/lattice/node/wire"
 )
 
 func allNets() map[string]*Params {
@@ -91,17 +95,39 @@ func TestGenesisHashesAreDistinct(t *testing.T) {
 // updating the genesis message, the chain's own first block would describe
 // parameters it does not follow.
 func TestGenesisCommitsToLaunchParameters(t *testing.T) {
-	script := string(genesisCoinbaseTx.TxIn[0].SignatureScript)
-	for _, want := range []string{
-		"No premine",
-		"Reward 2 LATT",
-		"39420000", // the emission constant k
-		"3153600",  // the epoch length in blocks
-		"Bitcoin block #963094",
+	for name, tx := range map[string]*wire.MsgTx{
+		"mainnet":       &mainGenesisCoinbaseTx,
+		"test networks": &genesisCoinbaseTx,
 	} {
-		if !contains(script, want) {
-			t.Errorf("genesis coinbase message does not mention %q", want)
+		script := string(tx.TxIn[0].SignatureScript)
+		for _, want := range []string{
+			"No premine",
+			"Reward 2 LATT",
+			"39420000", // the emission constant k
+			"3153600",  // the epoch length in blocks
+			"Bitcoin block #",
+		} {
+			if !contains(script, want) {
+				t.Errorf("%s genesis coinbase message does not mention %q", name, want)
+			}
 		}
+	}
+	// Mainnet's message names its own difficulty half-life.
+	if want := "WTEMA 40s 2h"; MainNetParams.WTEMAHalfLife != 2*time.Hour ||
+		!contains(string(mainGenesisCoinbaseTx.TxIn[0].SignatureScript), want) {
+		t.Errorf("mainnet genesis message and WTEMAHalfLife (%v) disagree", MainNetParams.WTEMAHalfLife)
+	}
+}
+
+// TestMainnetStartsAboveTheFloor guards the fair-launch fix: mainnet's genesis
+// sets a starting difficulty well above PowLimit, so the first miners cannot
+// mint a flood of nearly free blocks while the difficulty catches up.
+func TestMainnetStartsAboveTheFloor(t *testing.T) {
+	start := compactToBig(MainNetParams.GenesisBlock.BlockHeader().Bits)
+	floor := MainNetParams.PowLimit
+	ratio := new(big.Int).Div(floor, start)
+	if ratio.Cmp(big.NewInt(1_000_000)) < 0 {
+		t.Fatalf("mainnet starts only %v times harder than PowLimit, want at least 1e6", ratio)
 	}
 }
 

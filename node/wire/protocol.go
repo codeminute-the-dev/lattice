@@ -131,8 +131,10 @@ type LatticeNet uint32
 // this package does not provide that functionality since it's generally a
 // better idea to simply disconnect clients that are misbehaving over TCP.
 const (
-	// MainNet represents the main network.
-	MainNet LatticeNet = 0x4C41544D // "LATM" in ASCII
+	// MainNet represents the main network. It changed from "LATM" at the
+	// relaunch, so nodes still on the abandoned first chain cannot handshake
+	// with nodes on the current one.
+	MainNet LatticeNet = 0x4C41544E // "LATN" in ASCII
 
 	// RegTest represents the regression test network.
 	RegTest LatticeNet = 0x4C415452 // "LATR" in ASCII

@@ -1,5 +1,12 @@
 # Lattice (LATT)
 
+> **Mainnet relaunches on Saturday 2 January 2027 at 18:00 UTC**, from a new
+> genesis block with everyone at zero. The first mainnet was mined only by the
+> project and is abandoned. Why, and how to check the new genesis:
+> [`docs/relaunch.md`](docs/relaunch.md). Mining Pearl on an RTX 20/30/40, AMD
+> or Intel card? See [Pearl's FP8 fork](#pearls-fp8-fork). Discussion and launch
+> updates: [Bitcointalk thread](https://bitcointalk.org/index.php?topic=5603629.0).
+
 Lattice is an L1 blockchain where mining is a by-product of **real matrix
 multiplication**. Instead of burning electricity on arbitrary hashing, miners
 perform integer matmul work and prove they did it correctly with a zero-knowledge
@@ -66,9 +73,20 @@ go test ./node/chaincfg/ -run TestGenesisHasNoPremine -v
 go test ./node/blockchain/ -run TestGenesisMintsNothing -v
 ```
 
-The genesis coinbase message anchors the chain to Bitcoin block #963094, whose
-hash did not exist before that block was mined — evidence the genesis was not
-quietly mined ahead of its stated date.
+The genesis coinbase message anchors the chain to a Bitcoin block mined hours
+before launch, whose hash did not exist earlier, and the genesis timestamp is the
+announced launch time, which nodes enforce: no block can be dated before it.
+Together they show the genesis was not quietly mined ahead of its stated date.
+
+## Pearl's FP8 fork
+
+Pearl's proposed FP8 fork (PIP-3) limits Pearl mining to NVIDIA Hopper and
+Blackwell. Lattice keeps the int8 NoisyGEMM work function that RTX 20/30/40,
+AMD and Intel cards mine on Pearl today, with two salt constants changed so work
+cannot be shared between the chains. Lattice's own NVIDIA miner runs on Pascal
+and newer, as one Docker container ([Docker mining](docs/docker-mining.md)) or
+from source ([GPU mining](docs/gpu-mining.md)); authors of existing Pearl miners
+and pools can port with [this guide](docs/porting-a-pearl-miner.md).
 
 ## Anti-ASIC posture
 
@@ -162,11 +180,11 @@ Deployment notes, including systemd units, are in [`deploy/`](deploy/).
 
 ## Status
 
-**Alpha, version 0.1.0.** Mainnet has been mined by the project's own GPU miner,
-but mining is currently paused and the chain is idle; the live height, supply and
-latest block are at the endpoint above. Every node and miner that has existed is
-operated by the project itself, and the DNS seeds do not resolve yet. Run it on
-simnet or testnet and dogfood it; do not treat LATT as having value.
+**Alpha.** The first mainnet (August to December 2026) was mined only by the
+project and is abandoned; its coins do not carry over. The relaunched mainnet
+starts on 2 January 2027 at 18:00 UTC with a release built from the final
+genesis. The project mines it from launch like anyone else. LATT has no
+exchange listing and no market price.
 
 ## License
 

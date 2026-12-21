@@ -1,4 +1,7 @@
-//go:build zkpow
+//go:build zkpow && latstratum
+
+// Unfinished: main.go calls s.handleSubmit, which is not written yet, so
+// this command builds only with -tags latstratum (and then fails to compile).
 
 // Copyright (c) 2026 The Lattice contributors
 // Use of this source code is governed by an ISC
@@ -48,7 +51,6 @@ import (
 	"time"
 
 	"github.com/codeminute-the-dev/lattice/node/blockchain"
-	"github.com/codeminute-the-dev/lattice/node/wire"
 	"github.com/codeminute-the-dev/lattice/node/zkpow"
 )
 

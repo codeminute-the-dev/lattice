@@ -127,7 +127,7 @@ func TestElementWire(t *testing.T) {
 		},
 		{
 			MainNet,
-			[]byte{0x4d, 0x54, 0x41, 0x4c},
+			[]byte{0x4e, 0x54, 0x41, 0x4c},
 		},
 		// Type not supported by the "fast" path and requires reflection.
 		{
