@@ -4,7 +4,8 @@
 > genesis block with everyone at zero. The first mainnet was mined only by the
 > project and is abandoned. Why, and how to check the new genesis:
 > [`docs/relaunch.md`](docs/relaunch.md). Mining Pearl on an RTX 20/30/40, AMD
-> or Intel card? See [Pearl's FP8 fork](#pearls-fp8-fork).
+> or Intel card? See [Pearl's FP8 fork](#pearls-fp8-fork). Discussion and launch
+> updates: [Bitcointalk thread](https://bitcointalk.org/index.php?topic=5603629.0).
 
 Lattice is an L1 blockchain where mining is a by-product of **real matrix
 multiplication**. Instead of burning electricity on arbitrary hashing, miners
