@@ -12,7 +12,12 @@ to compile.
   [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
   Docker Desktop on Windows 11 with WSL 2 also passes GPUs through; I have not
   tested it there yet, so please report how it goes.
-- About 1 GB of free GPU memory per card and a few GB of disk.
+- Under 1 GB of free GPU memory per card, and about 12 GB of disk for the image.
+- A reasonable CPU. Each block you find needs a zero-knowledge proof built on the
+  CPU before it can be published: about 9 seconds on a 6-core Ryzen 5 7600X,
+  22 seconds when limited to 2 of its cores. Blocks come every 40 seconds, so on
+  a slow 2-core mining-rig CPU some of your blocks can lose the race to a
+  faster miner's.
 
 ## Start
 
