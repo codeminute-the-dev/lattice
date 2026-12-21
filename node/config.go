@@ -59,6 +59,7 @@ const (
 	blockMaxVsizeMax                = blockchain.MaxBlockVsize - 1000
 	defaultGenerate                 = false
 	defaultMaxOrphanTransactions    = 100
+	defaultMaxReorgDepth            = 100 // about 67 minutes of 40-second blocks
 	defaultMaxOrphanTxSize          = 100000
 	defaultSigCacheMaxSize          = 100000
 	defaultUtxoCacheMaxSizeMiB      = 250
@@ -106,6 +107,7 @@ type config struct {
 	BlockMaxVsize            uint32        `long:"blockmaxvsize" description:"Maximum block vsize to be used when creating a block"`
 	BlockMinVsize            uint32        `long:"blockminvsize" description:"Minimum block vsize to be used when creating a block"`
 	BlocksOnly               bool          `long:"blocksonly" description:"Do not accept transactions from remote peers."`
+	MaxReorgDepth            int32         `long:"maxreorgdepth" description:"Never reorganize away more than this many blocks automatically (0 = no limit)"`
 	AllowStaleTemplates      bool          `long:"allowstaletemplates" description:"Serve getblocktemplate even when the best block is more than 24 hours old. Local RPC behavior only, not consensus: lets a stalled chain be restarted by a miner."`
 	ConfigFile               string        `short:"C" long:"configfile" description:"Path to configuration file"`
 	ConnectPeers             []string      `long:"connect" description:"Connect only to the specified peers at startup"`
@@ -435,6 +437,7 @@ func loadConfig() (*config, []string, error) {
 		BlockMaxVsize:            defaultBlockMaxVsize,
 		MaxMempool:               mempool.DefaultMaxMempoolSize / 1000 / 1000,
 		MaxOrphanTxs:             defaultMaxOrphanTransactions,
+		MaxReorgDepth:            defaultMaxReorgDepth,
 		SigCacheMaxSize:          defaultSigCacheMaxSize,
 		UtxoCacheMaxSizeMiB:      defaultUtxoCacheMaxSizeMiB,
 		DbCacheFlushIntervalSecs: defaultDbCacheFlushIntervalSecs,
