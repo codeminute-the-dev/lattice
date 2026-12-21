@@ -48,7 +48,6 @@ import (
 	"time"
 
 	"github.com/codeminute-the-dev/lattice/node/blockchain"
-	"github.com/codeminute-the-dev/lattice/node/wire"
 	"github.com/codeminute-the-dev/lattice/node/zkpow"
 )
 
