@@ -83,7 +83,8 @@ Pearl's proposed FP8 fork (PIP-3) limits Pearl mining to NVIDIA Hopper and
 Blackwell. Lattice keeps the int8 NoisyGEMM work function that RTX 20/30/40,
 AMD and Intel cards mine on Pearl today, with two salt constants changed so work
 cannot be shared between the chains. Lattice's own NVIDIA miner runs on Pascal
-and newer ([GPU mining](docs/gpu-mining.md)); authors of existing Pearl miners
+and newer, as one Docker container ([Docker mining](docs/docker-mining.md)) or
+from source ([GPU mining](docs/gpu-mining.md)); authors of existing Pearl miners
 and pools can port with [this guide](docs/porting-a-pearl-miner.md).
 
 ## Anti-ASIC posture

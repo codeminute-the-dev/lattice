@@ -6,6 +6,10 @@ did it. This page covers the GPU miner in
 NVIDIA gaming cards. The reference miner in `miner/vllm-miner/` needs
 Hopper-class hardware (H100); this one does not.
 
+**Easiest route:** [Docker](docker-mining.md). One container holds the node, Tor,
+the gateway, this miner and a wallet, with nothing to compile. The rest of this
+page is for running the pieces yourself.
+
 Status first, so nobody is surprised: this is alpha software on a chain with no
 public peers and no market value. Everything here runs against your own node.
 

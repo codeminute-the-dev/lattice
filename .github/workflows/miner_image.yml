@@ -1,0 +1,87 @@
+name: Miner / Docker image
+
+# Builds the all-in-one miner image (docs/docker-mining.md) and pushes it to
+# GHCR. A published release tags it with the release version and :latest; a
+# manual run tags it with the given tag only; a push to the relaunch branch
+# that touches the image tags it :relaunch-dev.
+
+on:
+  release:
+    types: [published]
+  push:
+    branches: [relaunch]
+    paths:
+      - "miner/lattice-gemm/ada/**"
+      - ".github/workflows/miner_image.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag for a manual build"
+        required: true
+        default: "dev"
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/lattice-miner
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - torch: cu128
+            suffix: ""
+          - torch: cu126
+            suffix: "-cu126"
+    steps:
+      # The CUDA devel image and PyTorch do not fit in a stock runner's free disk.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        id: tags
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          if [ "$EVENT" = release ]; then
+            tags="-t $IMAGE:${RELEASE_TAG}${SUFFIX}"
+            if [ -z "$SUFFIX" ]; then tags="$tags -t $IMAGE:latest"; else tags="$tags -t $IMAGE:${SUFFIX#-}"; fi
+          elif [ "$EVENT" = push ]; then
+            tags="-t $IMAGE:relaunch-dev${SUFFIX}"
+          else
+            tags="-t $IMAGE:${INPUT_TAG}${SUFFIX}"
+          fi
+          echo "args=$tags" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        run: |
+          docker buildx build --push \
+            -f miner/lattice-gemm/ada/docker/Dockerfile \
+            --build-arg TORCH_INDEX=${{ matrix.torch }} \
+            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+            ${{ steps.tags.outputs.args }} .
