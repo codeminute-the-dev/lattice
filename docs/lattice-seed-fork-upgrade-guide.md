@@ -1,13 +1,16 @@
 # Lattice-Domain Hard Fork Upgrade Guide for Miners and Mining Pools
 
-Lattice has one hard fork scheduled. At the **fork height**, blocks switch from the V3
-certificate to the V4 certificate. The two are byte-identical on the wire; what changes
+> **Mainnet relaunch:** the relaunched mainnet uses V4 from block 1, so mainnet never
+> had a V3 era. See [relaunch.md](relaunch.md). Porting an existing Pearl miner? Start
+> with [porting-a-pearl-miner.md](porting-a-pearl-miner.md).
+
+At the **fork height**, blocks switch from the V3 certificate to the V4 certificate. The two are byte-identical on the wire; what changes
 is the pair of constants used to salt the matrix commitments before the noise-seed
 chain.
 
 | Network  | Fork height (`LatticeSeedForkHeight`) |
 | -------- | ------------------------------------- |
-| Mainnet  | `394200`                              |
+| Mainnet  | `1` (relaunch)                        |
 | Testnet  | `43200`                               |
 | Testnet2 | `43200`                               |
 | Regtest  | disabled                              |

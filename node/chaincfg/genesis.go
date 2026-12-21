@@ -20,8 +20,73 @@ import (
 	"github.com/codeminute-the-dev/lattice/node/wire"
 )
 
+// mainGenesisCoinbaseTx is the coinbase transaction of the mainnet genesis
+// block. Its message anchors the launch to a recent Bitcoin block.
+//
+// Its single output pays a value of 0 to a bare OP_RETURN, which is provably
+// unspendable. No address, no allocation, no founder reward: the chain begins
+// with zero coins in existence and every LATT that will ever exist is mined
+// after this block.
+var mainGenesisCoinbaseTx = wire.MsgTx{
+	Version: 1,
+	TxIn: []*wire.TxIn{
+		{
+			PreviousOutPoint: wire.OutPoint{
+				Hash:  chainhash.Hash{},
+				Index: 0xffffffff,
+			},
+			// Lattice relaunch: useful work, fair launch. No premine, no founder allocation. Reward 2 LATT, cumulative h/(h+39420000), reset every 3153600 blocks, WTEMA 40s 2h. Bitcoin block #963094 is 00000000000000000001948df55d30651e4201e27df7cd41d8f1d1e81f2679b1.
+			SignatureScript: []byte{
+				0x04, 0xff, 0xff, 0x00, 0x1d, 0x01, 0x04, 0x4c,
+				0xfd, 0x4c, 0x61, 0x74, 0x74, 0x69, 0x63, 0x65,
+				0x20, 0x72, 0x65, 0x6c, 0x61, 0x75, 0x6e, 0x63,
+				0x68, 0x3a, 0x20, 0x75, 0x73, 0x65, 0x66, 0x75,
+				0x6c, 0x20, 0x77, 0x6f, 0x72, 0x6b, 0x2c, 0x20,
+				0x66, 0x61, 0x69, 0x72, 0x20, 0x6c, 0x61, 0x75,
+				0x6e, 0x63, 0x68, 0x2e, 0x20, 0x4e, 0x6f, 0x20,
+				0x70, 0x72, 0x65, 0x6d, 0x69, 0x6e, 0x65, 0x2c,
+				0x20, 0x6e, 0x6f, 0x20, 0x66, 0x6f, 0x75, 0x6e,
+				0x64, 0x65, 0x72, 0x20, 0x61, 0x6c, 0x6c, 0x6f,
+				0x63, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x2e, 0x20,
+				0x52, 0x65, 0x77, 0x61, 0x72, 0x64, 0x20, 0x32,
+				0x20, 0x4c, 0x41, 0x54, 0x54, 0x2c, 0x20, 0x63,
+				0x75, 0x6d, 0x75, 0x6c, 0x61, 0x74, 0x69, 0x76,
+				0x65, 0x20, 0x68, 0x2f, 0x28, 0x68, 0x2b, 0x33,
+				0x39, 0x34, 0x32, 0x30, 0x30, 0x30, 0x30, 0x29,
+				0x2c, 0x20, 0x72, 0x65, 0x73, 0x65, 0x74, 0x20,
+				0x65, 0x76, 0x65, 0x72, 0x79, 0x20, 0x33, 0x31,
+				0x35, 0x33, 0x36, 0x30, 0x30, 0x20, 0x62, 0x6c,
+				0x6f, 0x63, 0x6b, 0x73, 0x2c, 0x20, 0x57, 0x54,
+				0x45, 0x4d, 0x41, 0x20, 0x34, 0x30, 0x73, 0x20,
+				0x32, 0x68, 0x2e, 0x20, 0x42, 0x69, 0x74, 0x63,
+				0x6f, 0x69, 0x6e, 0x20, 0x62, 0x6c, 0x6f, 0x63,
+				0x6b, 0x20, 0x23, 0x39, 0x36, 0x33, 0x30, 0x39,
+				0x34, 0x20, 0x69, 0x73, 0x20, 0x30, 0x30, 0x30,
+				0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30,
+				0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30,
+				0x31, 0x39, 0x34, 0x38, 0x64, 0x66, 0x35, 0x35,
+				0x64, 0x33, 0x30, 0x36, 0x35, 0x31, 0x65, 0x34,
+				0x32, 0x30, 0x31, 0x65, 0x32, 0x37, 0x64, 0x66,
+				0x37, 0x63, 0x64, 0x34, 0x31, 0x64, 0x38, 0x66,
+				0x31, 0x64, 0x31, 0x65, 0x38, 0x31, 0x66, 0x32,
+				0x36, 0x37, 0x39, 0x62, 0x31, 0x2e,
+			},
+			Sequence: 0xffffffff,
+		},
+	},
+	TxOut: []*wire.TxOut{
+		{
+			Value: 0x0,
+			PkScript: []byte{
+				0x6a, /* OP_RETURN — unspendable */
+			},
+		},
+	},
+	LockTime: 0,
+}
+
 // genesisCoinbaseTx is the coinbase transaction for the genesis blocks of
-// every Lattice network.
+// every test network.
 //
 // Its single output pays a value of 0 to a bare OP_RETURN, which is provably
 // unspendable. No address, no allocation, no founder reward: the chain begins
@@ -84,9 +149,17 @@ var genesisCoinbaseTx = wire.MsgTx{
 	LockTime: 0,
 }
 
-// genesisMerkleRoot is the hash of genesisCoinbaseTx, shared by every
-// network because they all use the same fair-launch coinbase.
+// genesisMerkleRoot is the hash of mainGenesisCoinbaseTx.
 var genesisMerkleRoot = chainhash.Hash([chainhash.HashSize]byte{
+	0x26, 0x51, 0x50, 0xe8, 0x6b, 0x90, 0x9f, 0x69,
+	0xa7, 0x8a, 0x9a, 0x36, 0xe0, 0x10, 0xbf, 0x6e,
+	0x9d, 0x18, 0x94, 0x0e, 0x4d, 0x56, 0x8d, 0x50,
+	0x71, 0x70, 0x4f, 0x39, 0x50, 0x85, 0x34, 0x3b,
+})
+
+// testGenesisMerkleRoot is the hash of genesisCoinbaseTx, shared by every
+// test network.
+var testGenesisMerkleRoot = chainhash.Hash([chainhash.HashSize]byte{
 	0xb8, 0xdf, 0xf9, 0x7a, 0xb8, 0xdb, 0x84, 0x40,
 	0x6f, 0xb7, 0x10, 0xe6, 0x87, 0xd3, 0xd1, 0x65,
 	0x62, 0xc2, 0x87, 0xc9, 0x3d, 0x5a, 0x42, 0x2b,
@@ -96,10 +169,10 @@ var genesisMerkleRoot = chainhash.Hash([chainhash.HashSize]byte{
 // genesisHash is the hash of the first block in the block chain for the
 // main network (genesis block).
 var genesisHash = chainhash.Hash([chainhash.HashSize]byte{
-	0x9f, 0x81, 0xa9, 0xcf, 0x53, 0x3c, 0x3e, 0x74,
-	0xcd, 0xc9, 0x2c, 0x47, 0x3a, 0xec, 0x61, 0xae,
-	0x74, 0xb8, 0xa6, 0xca, 0xf8, 0x7d, 0xa3, 0x2d,
-	0xa4, 0xc5, 0x2e, 0xfc, 0xa8, 0x00, 0x26, 0x01,
+	0x4d, 0xb1, 0xc7, 0x17, 0xc4, 0xb6, 0x94, 0x52,
+	0x5c, 0xbd, 0x50, 0x7c, 0x03, 0x9a, 0xe2, 0x1f,
+	0x20, 0xcb, 0x79, 0x85, 0xf6, 0xcb, 0x03, 0xe6,
+	0x99, 0x8a, 0xce, 0xec, 0x4a, 0xdb, 0x27, 0x28,
 })
 
 // genesisBlock defines the genesis block of the block chain which serves
@@ -117,10 +190,10 @@ var genesisBlock = wire.MsgBlock{
 			PrevBlock:  chainhash.Hash{},
 			MerkleRoot: genesisMerkleRoot,
 			Timestamp:  time.Unix(1786518000, 0), // 2026-08-12 07:00:00 UTC
-			Bits:       0x1e010000,
+			Bits:       0x1b015798,
 		},
 	},
-	Transactions: []*wire.MsgTx{&genesisCoinbaseTx},
+	Transactions: []*wire.MsgTx{&mainGenesisCoinbaseTx},
 }
 
 // regTestGenesisHash is the hash of the first block in the block chain for the
@@ -133,8 +206,8 @@ var regTestGenesisHash = chainhash.Hash([chainhash.HashSize]byte{
 })
 
 // regTestGenesisMerkleRoot is the merkle root of the regression test network genesis
-// block. Every network shares the same coinbase, so it matches mainnet's.
-var regTestGenesisMerkleRoot = genesisMerkleRoot
+// block. Every test network shares the same coinbase.
+var regTestGenesisMerkleRoot = testGenesisMerkleRoot
 
 // regTestGenesisBlock defines the genesis block of the block chain which serves
 // as the public transaction ledger for the regression test network.
@@ -167,8 +240,8 @@ var testNetGenesisHash = chainhash.Hash([chainhash.HashSize]byte{
 })
 
 // testNetGenesisMerkleRoot is the merkle root of the test network genesis
-// block. Every network shares the same coinbase, so it matches mainnet's.
-var testNetGenesisMerkleRoot = genesisMerkleRoot
+// block. Every test network shares the same coinbase.
+var testNetGenesisMerkleRoot = testGenesisMerkleRoot
 
 // testNetGenesisBlock defines the genesis block of the block chain which serves
 // as the public transaction ledger for the test network.
@@ -201,8 +274,8 @@ var testNet2GenesisHash = chainhash.Hash([chainhash.HashSize]byte{
 })
 
 // testNet2GenesisMerkleRoot is the merkle root of the test2 network genesis
-// block. Every network shares the same coinbase, so it matches mainnet's.
-var testNet2GenesisMerkleRoot = genesisMerkleRoot
+// block. Every test network shares the same coinbase.
+var testNet2GenesisMerkleRoot = testGenesisMerkleRoot
 
 // testNet2GenesisBlock defines the genesis block of the block chain which serves
 // as the public transaction ledger for the test2 network.
@@ -235,8 +308,8 @@ var simNetGenesisHash = chainhash.Hash([chainhash.HashSize]byte{
 })
 
 // simNetGenesisMerkleRoot is the merkle root of the simulation test network genesis
-// block. Every network shares the same coinbase, so it matches mainnet's.
-var simNetGenesisMerkleRoot = genesisMerkleRoot
+// block. Every test network shares the same coinbase.
+var simNetGenesisMerkleRoot = testGenesisMerkleRoot
 
 // simNetGenesisBlock defines the genesis block of the block chain which serves
 // as the public transaction ledger for the simulation test network.
@@ -269,8 +342,8 @@ var sigNetGenesisHash = chainhash.Hash([chainhash.HashSize]byte{
 })
 
 // sigNetGenesisMerkleRoot is the merkle root of the signet test network genesis
-// block. Every network shares the same coinbase, so it matches mainnet's.
-var sigNetGenesisMerkleRoot = genesisMerkleRoot
+// block. Every test network shares the same coinbase.
+var sigNetGenesisMerkleRoot = testGenesisMerkleRoot
 
 // sigNetGenesisBlock defines the genesis block of the block chain which serves
 // as the public transaction ledger for the signet test network.

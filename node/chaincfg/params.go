@@ -393,13 +393,18 @@ var MainNetParams = Params{
 	},
 
 	// Chain parameters
-	GenesisBlock:         &genesisBlock,
-	GenesisHash:          &genesisHash,
-	PowLimit:             mainPowLimit,
-	PowLimitBits:         0x1e010000,
-	CoinbaseMaturity:     100,
-	TargetTimePerBlock:   time.Second * 40, // 40 seconds
-	WTEMAHalfLife:        time.Hour * 24,   // 1 day (2,160 blocks at 40s)
+	GenesisBlock:       &genesisBlock,
+	GenesisHash:        &genesisHash,
+	PowLimit:           mainPowLimit,
+	PowLimitBits:       0x1e010000,
+	CoinbaseMaturity:   100,
+	TargetTimePerBlock: time.Second * 40, // 40 seconds
+	// Two hours (180 blocks). A day-long half-life lets a new chain's
+	// difficulty rise by only ~0.05% per block, so the first miners to show
+	// up mint tens of thousands of nearly free blocks before it catches up;
+	// the first mainnet did exactly that. At two hours a 10x jump in
+	// hashrate is absorbed in a few hundred blocks.
+	WTEMAHalfLife:        time.Hour * 2,
 	Emission:             mainNetEmission,
 	ReduceMinDifficulty:  false, // not supported on mainnet, will panic if set to true on difficulty calculation.
 	MinDiffReductionTime: 0,
@@ -414,10 +419,10 @@ var MainNetParams = Params{
 
 	SaltedSeedForkHeight: 1,
 
-	// Six months of 40-second blocks — an eighth of an emission epoch — for
-	// a native Lattice miner to appear before the chain leaves Pearl's PoW
-	// domain. See LatticeSeedForkHeight.
-	LatticeSeedForkHeight: 394200,
+	// Lattice-specific PoW salts (certificate V4) from the first block. The
+	// first mainnet waited six months for a native miner; the relaunch ships
+	// with one, so the chain never accepts Pearl-domain proofs.
+	LatticeSeedForkHeight: 1,
 
 	// Checkpoints ordered from oldest to newest, one per 10000 blocks.
 	// Add the next multiple once it is at least CheckpointConfirmations
