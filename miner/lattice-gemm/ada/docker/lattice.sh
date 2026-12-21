@@ -80,6 +80,34 @@ gpus() {
   fi
 }
 
+rpc() { latctl -u "$RPC_USER" -P "$RPC_PASS" --notls -s 127.0.0.1:44107 "$@"; }
+
+# Ask the node whether an address is a valid Lattice mainnet address. The
+# gateway would otherwise reject a typo once a second, forever.
+valid_address() { rpc validateaddress "$1" 2>/dev/null | grep -q '"isvalid": true'; }
+
+wait_for_node() {
+  until rpc getblockhash 0 >/dev/null 2>&1; do
+    kill -0 "$NODE_PID" 2>/dev/null || { log "the node exited during startup"; exit 1; }
+    sleep 2 & wait $!
+  done
+}
+
+# Before the launch time the node refuses to hand out work, and the gateway
+# would log an error every second until then. Read the launch time from the
+# genesis block and wait for it quietly instead.
+wait_for_launch() {
+  local hash t left
+  hash="$(rpc getblockhash 0)"
+  t="$(rpc getblockheader "$hash" 2>/dev/null | sed -n -E 's/^ *"time": *([0-9]+),?$/\1/p')"
+  [ -n "$t" ] || return 0
+  while left=$(( t - $(date +%s) )); [ "$left" -gt 0 ]; do
+    log "Lattice launches $(date -u -d "@$t" '+%-d %b %Y, %H:%M UTC'), in $(( left / 3600 ))h $(( left % 3600 / 60 ))m."
+    log "  The node is running and keeps the address set; mining starts by itself at launch."
+    sleep $(( left < 3600 ? left + 2 : 3600 )) & wait $!
+  done
+}
+
 PIDS=()
 
 # docker stop sends SIGTERM to this script only. Pass it on and wait, so the
@@ -101,17 +129,25 @@ cmd_mine() {
   fi
   # shellcheck disable=SC2046
   latticed --configfile="$NODE_DIR/latticed.conf" $(peer_args) &
-  PIDS+=($!)
+  NODE_PID=$!
+  PIDS+=($NODE_PID)
 
+  wait_for_node
   local addr
   addr="$(mining_address)"
-  while [ -z "$addr" ]; do
-    log "No mining address yet. The node is syncing meanwhile."
-    log "  Have one:   docker exec <container> lattice set-address lat1..."
-    log "  Need one:   docker exec -it <container> lattice wallet   (Receive, then set-address)"
+  until [ -n "$addr" ] && valid_address "$addr"; do
+    if [ -n "$addr" ]; then
+      log "$addr is not a valid Lattice address."
+      log "  Fix it:     docker exec <container> lattice set-address lat1...   (or correct LATT_ADDRESS)"
+    else
+      log "No mining address yet. The node is syncing meanwhile."
+      log "  Have one:   docker exec <container> lattice set-address lat1..."
+      log "  Need one:   docker exec -it <container> lattice wallet   (Receive, then set-address)"
+    fi
     sleep 60 & wait $!   # wait, unlike a foreground sleep, lets a stop signal through
     addr="$(mining_address)"
   done
+  wait_for_launch
   log "mining to $addr"
 
   LATTICED_RPC_URL=http://127.0.0.1:44107 \
@@ -146,19 +182,26 @@ cmd_wallet() {
 cmd_set_address() {
   local a="${1:-}"
   case "$a" in lat1*) ;; *) echo "usage: lattice set-address lat1..." >&2; exit 2 ;; esac
+  creds
+  if rpc getblockhash 0 >/dev/null 2>&1 && ! valid_address "$a"; then
+    echo "$a is not a valid Lattice address: check for a missing or mistyped character" >&2
+    exit 2
+  fi
   echo "$a" > "$ADDR_FILE"
   log "mining address set to $a"
-  if pgrep -f "lattice-gateway start" >/dev/null; then
+  if [ -n "${LATT_ADDRESS:-}" ]; then
+    log "LATT_ADDRESS is set and takes precedence: recreate the container without it to use this one"
+  elif pgrep -f "lattice-gateway start" >/dev/null; then
     log "already mining to another address: run 'docker restart <container>' to switch"
   else
-    log "mining starts within a minute"
+    log "mining starts within a minute (at launch, if the chain has not started yet)"
   fi
 }
 
 cmd_status() {
   creds
-  latctl -u "$RPC_USER" -P "$RPC_PASS" --notls -s 127.0.0.1:44107 getblockchaininfo || true
-  echo "peers: $(latctl -u "$RPC_USER" -P "$RPC_PASS" --notls -s 127.0.0.1:44107 getconnectioncount 2>/dev/null || echo '?')"
+  rpc getblockchaininfo || true
+  echo "peers: $(rpc getconnectioncount 2>/dev/null || echo '?')"
   echo "mining address: $(mining_address || true)"
 }
 

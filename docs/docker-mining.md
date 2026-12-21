@@ -29,6 +29,10 @@ docker logs -f lattice
 
 The node starts syncing right away. Mining waits until you give it an address.
 
+Starting before the launch time is fine, and a good way to be ready: the
+container says when the chain starts, then waits quietly and begins mining by
+itself at that moment.
+
 ## Get an address and mine to it
 
 ```bash
