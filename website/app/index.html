@@ -158,6 +158,14 @@
     <div class="card"><div class="k">Difficulty</div><div class="v" id="c-diff">—</div><div class="n" id="c-best">&nbsp;</div></div>
   </div>
 
+  <section class="panel" id="blocks-panel" hidden>
+    <h2>Latest blocks</h2>
+    <table>
+      <thead><tr><th class="num">Height</th><th>When</th><th>Miner</th><th class="num">Reward</th><th class="num">Txs</th></tr></thead>
+      <tbody id="b-rows"></tbody>
+    </table>
+  </section>
+
   <section class="panel">
     <h2>Look up an address</h2>
     <form class="searchrow" id="addr-form" autocomplete="off">
@@ -253,6 +261,42 @@ async function loadChain() {
   } catch (err) {
     $("c-height").textContent = "—";
     $("c-peers").textContent = "node unreachable";
+  }
+}
+
+// The relaunched chain starts at 2027-01-02 18:00 UTC. Until then the node
+// behind this page is on the retired first chain, so the list stays hidden.
+const LAUNCH_MS = Date.UTC(2027, 0, 2, 18, 0, 0);
+
+async function loadBlocks() {
+  if (Date.now() < LAUNCH_MS) return;
+  try {
+    const rows = await api("/blocks");
+    const body = $("b-rows");
+    body.textContent = "";
+    for (const b of rows) {
+      const tr = document.createElement("tr");
+      const cells = [
+        [Number(b.height).toLocaleString(), "num"],
+        [new Date(b.time * 1000).toLocaleString(), ""],
+        [b.miner || "?", "mono-break"],
+        [fmt8(b.reward), "num"],
+        [String(b.txcount), "num"]
+      ];
+      for (const [text, cls] of cells) {
+        const td = document.createElement("td");
+        td.textContent = text;
+        if (cls) td.className = cls;
+        tr.appendChild(td);
+      }
+      tr.style.cursor = "pointer";
+      tr.title = b.hash;
+      tr.addEventListener("click", () => { $("ex-in").value = b.hash; $("ex-form").requestSubmit(); });
+      body.appendChild(tr);
+    }
+    $("blocks-panel").hidden = rows.length === 0;
+  } catch (err) {
+    $("blocks-panel").hidden = true;
   }
 }
 
@@ -363,6 +407,8 @@ if (params.get("a")) {
 }
 
 loadChain();
+loadBlocks();
+setInterval(loadBlocks, 20000);
 setInterval(loadChain, 12000);
 </script>
 </body>

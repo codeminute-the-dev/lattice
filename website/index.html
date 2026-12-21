@@ -716,7 +716,18 @@ addpeer=ghfd3ft7holjedao4w76dvvtdp2v3klm3wso7djcctt2cyz2sdes6zqd.onion:44108</pr
     </p>
 
     <h3>Get started</h3>
-    <p>Build the node and tools:</p>
+    <p>
+      The quickest way is one container with the node, Tor, the miner and a wallet, for any
+      NVIDIA card from Pascal (GTX 10) up. Nothing to compile
+      (<a href="https://github.com/codeminute-the-dev/lattice/blob/relaunch/docs/docker-mining.md">Docker mining</a>):
+    </p>
+<pre>docker run -d --name lattice --gpus all --restart unless-stopped \
+  -v lattice:/data ghcr.io/codeminute-the-dev/lattice/lattice-miner:latest
+docker exec -it lattice lattice wallet                <span class="cmt"># create a wallet, copy an address</span>
+docker exec lattice lattice set-address lat1...       <span class="cmt"># mining starts</span></pre>
+    <p class="small">The image is published with the launch release on 2 January.</p>
+
+    <p>Or build the node and tools yourself:</p>
 <pre><span class="cmt"># needs Go 1.26+, Rust, a C compiler</span>
 git clone https://github.com/codeminute-the-dev/lattice
 cd lattice &amp;&amp; task build:blockchain</pre>
