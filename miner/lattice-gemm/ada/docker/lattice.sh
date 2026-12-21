@@ -80,17 +80,28 @@ gpus() {
   fi
 }
 
+PIDS=()
+
+# docker stop sends SIGTERM to this script only. Pass it on and wait, so the
+# node flushes its database instead of being killed mid-write.
+stop_all() {
+  log "stopping (node flushes its database first)"
+  kill -TERM "${PIDS[@]}" 2>/dev/null || true
+  wait "${PIDS[@]}" 2>/dev/null || true
+  exit 0
+}
+
 cmd_mine() {
   creds; write_configs
-  local pids=()
+  trap stop_all TERM INT
   if [ "${LATT_NO_TOR:-0}" != 1 ]; then
     mkdir -p /data/tor && chmod 700 /data/tor
     tor --quiet --SocksPort 127.0.0.1:9050 --DataDirectory /data/tor &
-    pids+=($!)
+    PIDS+=($!)
   fi
   # shellcheck disable=SC2046
   latticed --configfile="$NODE_DIR/latticed.conf" $(peer_args) &
-  pids+=($!)
+  PIDS+=($!)
 
   local addr
   addr="$(mining_address)"
@@ -98,7 +109,7 @@ cmd_mine() {
     log "No mining address yet. The node is syncing meanwhile."
     log "  Have one:   docker exec <container> lattice set-address lat1..."
     log "  Need one:   docker exec -it <container> lattice wallet   (Receive, then set-address)"
-    sleep 60
+    sleep 60 & wait $!   # wait, unlike a foreground sleep, lets a stop signal through
     addr="$(mining_address)"
   done
   log "mining to $addr"
@@ -107,7 +118,7 @@ cmd_mine() {
   LATTICED_RPC_USER="$RPC_USER" LATTICED_RPC_PASSWORD="$RPC_PASS" \
   LATTICED_MINING_ADDRESS="$addr" MINER_RPC_SOCKET_PATH="$SOCK" \
     lattice-gateway start &
-  pids+=($!)
+  PIDS+=($!)
 
   local g list
   list="$(gpus)"
@@ -116,12 +127,13 @@ cmd_mine() {
     # shellcheck disable=SC2086
     (cd /opt/miner && MINER_RPC_SOCKET_PATH="$SOCK" PYTHONPATH=. exec python -u mine.py \
         --device "$g" ${LATT_MINE_ARGS:---m 4096 --n 4096 --k 2048}) &
-    pids+=($!)
+    PIDS+=($!)
   done
   # If any part dies, stop the rest and let Docker's restart policy start over.
-  wait -n "${pids[@]}" || true
-  log "a component exited; stopping"
-  kill "${pids[@]}" 2>/dev/null || true
+  wait -n "${PIDS[@]}" || true
+  log "a component exited; stopping the rest"
+  kill -TERM "${PIDS[@]}" 2>/dev/null || true
+  wait "${PIDS[@]}" 2>/dev/null || true
   exit 1
 }
 
